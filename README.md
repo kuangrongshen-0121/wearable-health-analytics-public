@@ -1,6 +1,6 @@
 ﻿# Wearable Health Analytics — Synthetic Data Portfolio
 
-![tests](https://github.com/kuangrongshen-0121/wearable-health-analytics-public/actions/workflows/tests.yml/badge.svg)
+[![tests](https://github.com/kuangrongshen-0121/wearable-health-analytics-public/actions/workflows/tests.yml/badge.svg)](https://github.com/kuangrongshen-0121/wearable-health-analytics-public/actions/workflows/tests.yml)
 
 Two reproducible case studies using **fully synthetic** wearable data: cleaning a messy activity log, and reconciling and reporting a separate summary dataset through charts, a typed Excel workbook, and a short report.
 
@@ -72,7 +72,11 @@ Across the **60** consecutive valid calendar days (`2024-01-01`–`2024-02-29`, 
 
 ### Excel Workbook *(Synthetic Demo)*
 
-[`synthetic_health_analytics_summary.xlsx`](outputs_public/excel/synthetic_health_analytics_summary.xlsx) (download to view; 8 sheets: README, Daily, Weekly, Monthly, Workout Summary, Data Dictionary, Privacy Notes, Limitations)
+![Excel workbook — Synthetic Weekly Summary sheet (Synthetic Demo)](docs/excel_preview_weekly.png)
+
+*Figure 3 (Synthetic Demo): Weekly summary sheet. `Synthetic Week 9` is flagged as a 4-day partial week (`is_partial_period = TRUE`) so it is not misread as an activity drop.*
+
+[Download the workbook](outputs_public/excel/synthetic_health_analytics_summary.xlsx) — 8 sheets: README · Daily · Weekly · Monthly · Workout Summary · Data Dictionary · Privacy Notes · Limitations
 
 ---
 
@@ -142,6 +146,7 @@ python scripts/verify_public_excel_demo.py --candidate-root .
 ```text
 wearable-health-analytics-public/
 ├── .github/workflows/tests.yml
+├── docs/excel_preview_weekly.png
 ├── data/
 │   ├── cleaning_demo/synthetic_raw_activity_log.csv
 │   └── sample/{README.md,synthetic_*_summary.csv}
@@ -152,6 +157,7 @@ wearable-health-analytics-public/
 │   └── reports/portfolio_public_report.md
 ├── scripts/{clean_synthetic_demo.py,generate_public_demo.py,generate_public_excel_demo.mjs,verify_public_excel_demo.py}
 ├── tests/{test_clean_synthetic_demo.py,test_public_demo.py,test_verify_public_excel_demo.py}
+├── .gitattributes
 ├── .gitignore
 ├── README.md
 └── requirements.txt
