@@ -4,7 +4,7 @@
 
 ## Project Overview
 
-This repository presents the public-safe synthetic analytics showcase for Wearable Health Analytics. Rather than publishing personal wearable exports, it provides a standalone deterministic generator (`scripts/generate_public_demo.py`), reconciled daily/weekly/monthly/workout summary CSVs, publication-style Matplotlib charts, a typed multi-sheet Excel workbook, a read-only Excel regression verifier (`scripts/verify_public_excel_demo.py`), and isolated unit tests (`tests/`).
+This repository presents the public-safe synthetic analytics showcase for Wearable Health Analytics. Rather than publishing personal wearable exports, it demonstrates **data cleaning** (`scripts/clean_synthetic_demo.py`), **cross-table reconciliation** (`scripts/generate_public_demo.py` + `scripts/verify_public_excel_demo.py`), and **stakeholder presentation** (Matplotlib charts, typed Excel reporting, and Markdown summaries) using purely fictional synthetic datasets and isolated unit tests (`tests/`).
 
 ## Problem Statement
 
@@ -55,6 +55,38 @@ Analytics workflows over wearable activity data must balance clear stakeholder r
 
 ---
 
+## Data Cleaning Demo (Independent 3-Day Synthetic Mini-Case)
+
+> **Separate Dataset Notice:** This cleaning mini-case uses an independent 16-row fictional raw activity log (`2024-03-01`–`2024-03-03`) in [`data/cleaning_demo/synthetic_raw_activity_log.csv`](data/cleaning_demo/synthetic_raw_activity_log.csv) to show how dirty wearable records are cleaned before aggregation. It is **not** the same dataset as the 60-day (`2024-01-01`–`2024-02-29`) portfolio charts and Excel workbook above.
+
+Running [`scripts/clean_synthetic_demo.py`](scripts/clean_synthetic_demo.py) (pure Python standard library) deduplicates records, normalizes timestamps to UTC, drops unparseable dates, nulls out-of-range sensor outliers without discarding valid sibling fields, and preserves genuine missing values as empty (`""`) instead of filling them with `0`.
+
+### Before vs. After Cleaning Summary
+
+| Metric | Raw Input | Cleaned Output | Rule Applied |
+| :--- | ---: | ---: | :--- |
+| **Total rows** | 16 | 12 | Dropped 2 exact duplicates (`R001`, `R005`) and 2 invalid timestamps (`2024-02-30`, `not-a-timestamp`) |
+| **Daily UTC summary rows** | — | 3 | Aggregated by UTC date (`2024-03-01` to `2024-03-03`), including midnight-crossing timezone conversion (`-05:00` → UTC) |
+| **Outlier values nulled to empty** | 6 | 0 | `heart_rate_bpm` outside `[25, 240]` (3), `active_energy_kcal` outside `[0, 10000]` (2), `step_count < 0` (1) |
+| **Genuine missing cells preserved** | 4 | 4 (+6 nulled = 10 empty) | Missing cells stay blank (`""`), never imputed with `0` |
+
+### Record-Level Before & After Examples
+
+| Record | Raw Input | Action Taken | Cleaned Output |
+| :--- | :--- | :--- | :--- |
+| `R001` (duplicate) | `2024-03-01T08:00:00Z`, `210 kcal`, `74 bpm`, `3200` (×2) | Exact duplicate removed | 1st row kept; 2nd identical row dropped |
+| `R005` (timezone) | `2024-03-01T21:30:00-05:00`, `160 kcal`, `76 bpm`, `1800` (×2) | Duplicate dropped + UTC shift | `2024-03-02T02:30:00Z` (`utc_date = 2024-03-02`) |
+| `R009` / `R010` | `2024-02-30T10:00:00Z` / `not-a-timestamp` | Invalid timestamp rejected | Entire rows dropped |
+| `R004` / `R006` | `HR = 310 bpm` / `HR = 12 bpm` | Out-of-range HR nulled | `heart_rate_bpm = ""` (valid energy & steps preserved) |
+| `R007` / `R008` | `energy = -45 kcal` / `energy = 15000 kcal` | Out-of-range energy nulled | `active_energy_kcal = ""` (valid HR & steps preserved) |
+| `R012` / `R013` / `R014` (`2024-03-03`) | `steps = -300`, `HR = 295`, 2 missing HRs | `steps` & `HR` nulled; missing kept | `2024-03-03` daily `mean_heart_rate_bpm = ""` (not `0.0`) |
+
+**Why missing values are never treated as zero:** Imputing missing or nulled heart-rate readings as `0` invents impossible `0 bpm` measurements and drags down daily averages; on `2024-03-03`, leaving `mean_heart_rate_bpm` blank accurately signals "no valid heart-rate reading recorded" rather than `0.0 bpm`. Similarly, filling missing energy as `0 kcal` conflates sensor dropout with inactivity.
+
+- **Cleaning demo assets:** [`data/cleaning_demo/synthetic_raw_activity_log.csv`](data/cleaning_demo/synthetic_raw_activity_log.csv) | [`scripts/clean_synthetic_demo.py`](scripts/clean_synthetic_demo.py) | [`outputs_public/cleaning_demo/cleaned_activity_log.csv`](outputs_public/cleaning_demo/cleaned_activity_log.csv) | [`outputs_public/cleaning_demo/cleaned_daily_summary.csv`](outputs_public/cleaning_demo/cleaned_daily_summary.csv) | [`outputs_public/cleaning_demo/cleaning_quality_summary.md`](outputs_public/cleaning_demo/cleaning_quality_summary.md)
+
+---
+
 ## Public Demo Assets
 
 | Category | File | Description |
@@ -76,6 +108,7 @@ Analytics workflows over wearable activity data must balance clear stakeholder r
 
 - **Python version:** Python **3.10+** is recommended (`requirements.txt` specifies `matplotlib>=3.8` and `openpyxl>=3.1`).
 - **What works with Python alone after a normal clone:**
+  - Standard library runs the standalone 3-day synthetic cleaning demo (`scripts/clean_synthetic_demo.py`) and its tests (`tests/test_clean_synthetic_demo.py`).
   - `matplotlib` runs `scripts/generate_public_demo.py` (regenerating the 4 synthetic CSVs, 2 PNG charts, and Markdown notes) and `tests/test_public_demo.py`.
   - `openpyxl` (included in `requirements.txt`) runs the read-only Excel regression verifier (`scripts/verify_public_excel_demo.py`) against the included workbook and runs `tests/test_verify_public_excel_demo.py`.
 - **Viewing vs. rebuilding the Excel workbook:** You can open or verify the included [`outputs_public/excel/synthetic_health_analytics_summary.xlsx`](outputs_public/excel/synthetic_health_analytics_summary.xlsx) directly with Python/Excel without Node.js. However, **rebuilding** the `.xlsx` file from CSVs is **optional and has external dependencies**: `scripts/generate_public_excel_demo.mjs` requires Node.js and an externally resolvable `@oai/artifact-tool` package, which a standard clone plus `pip install -r requirements.txt` does **not** provide.
@@ -93,7 +126,8 @@ pip install -r requirements.txt
 
 OUT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/wearable_public_demo.XXXXXX")
 python scripts/generate_public_demo.py --output-root "$OUT_DIR"
-python -m unittest -v tests/test_public_demo.py
+python scripts/clean_synthetic_demo.py --output-dir "$OUT_DIR/cleaning_demo"
+python -m unittest -v tests/test_public_demo.py tests/test_clean_synthetic_demo.py
 python scripts/verify_public_excel_demo.py --candidate-root .
 python -m unittest -v tests/test_verify_public_excel_demo.py
 ```
@@ -107,7 +141,8 @@ pip install -r requirements.txt
 
 $OutDir = Join-Path $env:TEMP ("wearable_public_demo_" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 python scripts/generate_public_demo.py --output-root $OutDir
-python -m unittest -v tests/test_public_demo.py
+python scripts/clean_synthetic_demo.py --output-dir (Join-Path $OutDir "cleaning_demo")
+python -m unittest -v tests/test_public_demo.py tests/test_clean_synthetic_demo.py
 python scripts/verify_public_excel_demo.py --candidate-root .
 python -m unittest -v tests/test_verify_public_excel_demo.py
 ```
@@ -138,14 +173,17 @@ python scripts/verify_public_excel_demo.py --candidate-root $OutDir
 
 | Stage | Script | Output |
 | :--- | :--- | :--- |
-| **1. Synthetic Data & Charts** | `scripts/generate_public_demo.py` | 4 reconciled CSVs in `data/sample/`, `data/sample/README.md`, 2 Matplotlib PNGs in `outputs_public/figures/`, `outputs_public/reports/portfolio_public_report.md`, and `outputs_public/excel/README.md` |
-| **2. Optional Typed Excel Build** | `scripts/generate_public_excel_demo.mjs` | `outputs_public/excel/synthetic_health_analytics_summary.xlsx` (requires Node.js + external `@oai/artifact-tool`) |
-| **3. Read-Only Excel Regression Check** | `scripts/verify_public_excel_demo.py` | Validates fixed schemas, exact integer/float/date/boolean/text cell types, zero time components on dates, 60-day/9-week/2-month rules, reconciliation totals, native Excel error cells, and configured path/source patterns |
-| **4. Isolated Automated Tests** | `tests/test_public_demo.py`, `tests/test_verify_public_excel_demo.py` | Verifies repeatability, boundary rules, privacy pattern masking, and negative failure cases |
+| **1. Synthetic Cleaning Mini-Case (3-Day)** | `scripts/clean_synthetic_demo.py` | `outputs_public/cleaning_demo/cleaned_activity_log.csv`, `cleaned_daily_summary.csv`, and `cleaning_quality_summary.md` from `data/cleaning_demo/synthetic_raw_activity_log.csv` |
+| **2. Synthetic Summary & Charts (60-Day)** | `scripts/generate_public_demo.py` | 4 reconciled CSVs in `data/sample/`, `data/sample/README.md`, 2 Matplotlib PNGs in `outputs_public/figures/`, `outputs_public/reports/portfolio_public_report.md`, and `outputs_public/excel/README.md` |
+| **3. Optional Typed Excel Build** | `scripts/generate_public_excel_demo.mjs` | `outputs_public/excel/synthetic_health_analytics_summary.xlsx` (requires Node.js + external `@oai/artifact-tool`) |
+| **4. Read-Only Excel Regression Check** | `scripts/verify_public_excel_demo.py` | Validates fixed schemas, exact integer/float/date/boolean/text cell types, zero time components on dates, 60-day/9-week/2-month rules, reconciliation totals, native Excel error cells, and configured path/source patterns |
+| **5. Isolated Automated Tests** | `tests/test_clean_synthetic_demo.py`, `tests/test_public_demo.py`, `tests/test_verify_public_excel_demo.py` | Verifies cleaning rules, repeatability, boundary rules, privacy pattern masking, and negative failure cases |
 
 ```text
 wearable-health-analytics-public/
 ├── data/
+│   ├── cleaning_demo/
+│   │   └── synthetic_raw_activity_log.csv
 │   └── sample/
 │       ├── README.md
 │       ├── synthetic_daily_summary.csv
@@ -153,6 +191,10 @@ wearable-health-analytics-public/
 │       ├── synthetic_weekly_summary.csv
 │       └── synthetic_workout_summary.csv
 ├── outputs_public/
+│   ├── cleaning_demo/
+│   │   ├── cleaned_activity_log.csv
+│   │   ├── cleaned_daily_summary.csv
+│   │   └── cleaning_quality_summary.md
 │   ├── excel/
 │   │   ├── README.md
 │   │   └── synthetic_health_analytics_summary.xlsx
@@ -162,10 +204,12 @@ wearable-health-analytics-public/
 │   └── reports/
 │       └── portfolio_public_report.md
 ├── scripts/
+│   ├── clean_synthetic_demo.py
 │   ├── generate_public_demo.py
 │   ├── generate_public_excel_demo.mjs
 │   └── verify_public_excel_demo.py
 ├── tests/
+│   ├── test_clean_synthetic_demo.py
 │   ├── test_public_demo.py
 │   └── test_verify_public_excel_demo.py
 ├── .gitignore
@@ -178,7 +222,7 @@ wearable-health-analytics-public/
 ## Verification Scope & Limitations
 
 - **Verified locally using pre-existing local Python environments:**
-  - `tests/test_public_demo.py` (7/7 tests passed) and `tests/test_verify_public_excel_demo.py` (8/8 positive/negative tests passed).
+  - `tests/test_clean_synthetic_demo.py` (4/4 tests passed), `tests/test_public_demo.py` (7/7 tests passed), and `tests/test_verify_public_excel_demo.py` (8/8 positive/negative tests passed).
   - Read-only `scripts/verify_public_excel_demo.py --candidate-root .` passed (`41,422` kcal, `52` workouts, `3,100` min; 0 native Excel error cells; checked cell text matched 0 configured path/source patterns).
   - External isolated regeneration via `scripts/generate_public_demo.py` matched the 9 included CSV/PNG/Markdown outputs with zero byte differences.
   - Read-only workbook and PNG metadata checks confirmed no `docProps/*.xml` author/company entries, no external links/comments/hidden sheets/rows/columns/formulas, and no PNG EXIF data (only standard `Matplotlib version3.11.0` software tag).

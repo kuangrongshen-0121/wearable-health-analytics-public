@@ -1,0 +1,4 @@
+date,valid_record_count,total_active_energy_kcal,mean_heart_rate_bpm,total_step_count,missing_energy_records,missing_heart_rate_records,missing_step_records
+2024-03-01,4,725,76.0,10700,0,2,0
+2024-03-02,5,380,81.5,13000,3,1,0
+2024-03-03,3,600,,5800,0,3,1
