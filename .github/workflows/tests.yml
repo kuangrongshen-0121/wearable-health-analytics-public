@@ -1,0 +1,13 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v tests/test_clean_synthetic_demo.py tests/test_public_demo.py tests/test_verify_public_excel_demo.py
+      - run: python scripts/verify_public_excel_demo.py --candidate-root .
