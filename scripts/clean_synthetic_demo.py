@@ -118,7 +118,7 @@ def clean_activity_log(input_csv: Path, output_dir: Path) -> dict[str, object]:
 
     cleaned_csv_path = output_dir / "cleaned_activity_log.csv"
     with cleaned_csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["record_id", "timestamp_utc", "utc_date", "active_energy_kcal", "heart_rate_bpm", "step_count"])
         for r in cleaned_rows:
             writer.writerow(
@@ -158,7 +158,7 @@ def clean_activity_log(input_csv: Path, output_dir: Path) -> dict[str, object]:
 
     daily_csv_path = output_dir / "cleaned_daily_summary.csv"
     with daily_csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(
             [
                 "date",
@@ -200,6 +200,7 @@ def clean_activity_log(input_csv: Path, output_dir: Path) -> dict[str, object]:
             "- **Why missing values are never filled with zero:** Filling missing or nulled heart-rate readings with `0` creates physiologically impossible `0 bpm` values and pulls down daily averages. When `2024-03-03` has zero valid heart-rate readings after preserving genuine missing cells and nulling `295 bpm`, `mean_heart_rate_bpm` stays empty rather than reporting `0.0`.\n"
         ),
         encoding="utf-8",
+        newline="\n",
     )
 
     return {
