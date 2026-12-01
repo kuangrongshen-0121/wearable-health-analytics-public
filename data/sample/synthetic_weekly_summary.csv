@@ -1,0 +1,10 @@
+week,week_start,week_end,days_in_period,is_partial_period,weekly_active_energy,weekly_workout_count,weekly_workout_duration_min
+Synthetic Week 1,2024-01-01,2024-01-07,7,False,5225,6,375
+Synthetic Week 2,2024-01-08,2024-01-14,7,False,5561,6,355
+Synthetic Week 3,2024-01-15,2024-01-21,7,False,4810,6,340
+Synthetic Week 4,2024-01-22,2024-01-28,7,False,3817,6,380
+Synthetic Week 5,2024-01-29,2024-02-04,7,False,3959,6,350
+Synthetic Week 6,2024-02-05,2024-02-11,7,False,4827,6,345
+Synthetic Week 7,2024-02-12,2024-02-18,7,False,5551,6,375
+Synthetic Week 8,2024-02-19,2024-02-25,7,False,5170,6,355
+Synthetic Week 9,2024-02-26,2024-02-29,4,True,2502,4,225

@@ -1,0 +1,25 @@
+# Private local data and outputs (never commit to this public repository)
+data/raw/
+data/processed/
+outputs/
+notebooks/
+
+# Raw wearable export formats
+*.zip
+*.gpx
+*.xml
+*.fit
+*.tcx
+
+# Local environments and caches
+.env
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+venv/
+.venv/
+.deps/
+node_modules/
+*.inspect.ndjson

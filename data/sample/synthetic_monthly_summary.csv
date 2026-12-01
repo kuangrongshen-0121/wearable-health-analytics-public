@@ -1,0 +1,3 @@
+month,month_start,month_end,days_in_period,is_partial_period,monthly_active_energy,monthly_workout_count,monthly_workout_duration_min
+2024-01,2024-01-01,2024-01-31,31,False,21056,27,1630
+2024-02,2024-02-01,2024-02-29,29,False,20366,25,1470
